@@ -1,0 +1,17 @@
+{
+  "expo": {
+    "name": "BRAIN BLITZ",
+    "slug": "brain-blitz",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "newArchEnabled": true,
+    "android": {
+      "package": "com.brainblitz.game",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#10132B"
+      }
+    }
+  }
+}
