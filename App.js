@@ -114,6 +114,8 @@ function buildGeneratedQuestions() {
   return generated;
 }
 
+const ALL_QUESTIONS = [...QUESTIONS, ...buildGeneratedQuestions()];
+
 const LEVELS = ['Easy', 'Medium', 'Hard', 'Expert'];
 const COLORS = { bg: '#0B1024', panel: '#151C38', panel2: '#20294B', purple: '#8B5CF6', cyan: '#35D5E8', orange: '#FFAA4C', white: '#F7F8FF', muted: '#9AA6C8', green: '#48D597', red: '#FF6B7A' };
 
@@ -127,7 +129,12 @@ export default function App() {
   const [streak, setStreak] = useState(0);
   const [best, setBest] = useState(0);
   const [answered, setAnswered] = useState(false);
-  const [hintUsed, setHintUsed] = useState(false);\n  const [roundSeed, setRoundSeed] = useState(0);
+  const [hintUsed, setHintUsed] = useState(false);
+  const [roundSeed, setRoundSeed] = useState(0);
+  const [clueUsed, setClueUsed] = useState(false);
+  const [eliminateUsed, setEliminateUsed] = useState(false);
+  const [hiddenOption, setHiddenOption] = useState(null);
+  const [hintMessage, setHintMessage] = useState('');
 
   useEffect(() => {
     AsyncStorage.multiGet(['bb_best', 'bb_coins']).then(rows => {
@@ -137,12 +144,16 @@ export default function App() {
     }).catch(() => {});
   }, []);
 
-  const deck = useMemo(() => {\n    const items = QUESTIONS.filter(q => q.level === level);\n    for (let i = items.length - 1; i > 0; i--) {\n      const j = Math.floor(Math.random() * (i + 1));\n      [items[i], items[j]] = [items[j], items[i]];\n    }\n    return items;\n  }, [level, roundSeed]);
+  const deck = useMemo(() => {
+    const items = ALL_QUESTIONS.filter(q => q.level === level);\n    for (let i = items.length - 1; i > 0; i--) {\n      const j = Math.floor(Math.random() * (i + 1));\n      [items[i], items[j]] = [items[j], items[i]];\n    }\n    return items;\n  }, [level, roundSeed]);
   const question = deck[index];
 
   const startGame = (chosenLevel) => {
     setLevel(chosenLevel);
+    setRoundSeed(value => value + 1);
     setIndex(0); setSelected(null); setScore(0); setAnswered(false); setHintUsed(false);
+    setClueUsed(false); setEliminateUsed(false); setHiddenOption(null); setHintMessage('');
+    setStreak(0);
     setScreen('game');
   };
 
@@ -151,8 +162,9 @@ export default function App() {
     setSelected(choice); setAnswered(true);
     const correctAnswer = question.correct;
     if (choice === correctAnswer) {
-      const nextScore = score + (hintUsed ? 5 : 10);
-      const nextCoins = coins + (hintUsed ? 1 : 2);
+      const nextScore = score + 10;
+      const coinReward = { Easy: 2, Medium: 3, Hard: 5, Expert: 8 }[level] || 2;
+      const nextCoins = coins + coinReward;
       setScore(nextScore); setCoins(nextCoins); setStreak(streak + 1);
       await AsyncStorage.setItem('bb_coins', String(nextCoins)).catch(() => {});
     } else {
@@ -165,18 +177,41 @@ export default function App() {
     const newBest = Math.max(best, total);
     setBest(newBest);
     await AsyncStorage.setItem('bb_best', String(newBest)).catch(() => {});
+    const roundBonus = { Easy: 5, Medium: 10, Hard: 15, Expert: 20 }[level] || 5;
+    const rewardedCoins = coins + roundBonus;
+    setCoins(rewardedCoins);
+    await AsyncStorage.setItem('bb_coins', String(rewardedCoins)).catch(() => {});
     setScreen('result');
   };
 
   const nextQuestion = () => {
     if (index + 1 >= deck.length) { finish(); return; }
     setIndex(index + 1); setSelected(null); setAnswered(false); setHintUsed(false);
+    setClueUsed(false); setEliminateUsed(false); setHiddenOption(null); setHintMessage('');
   };
 
-  const hint = () => {
-    if (answered || hintUsed || coins < 3) return;
-    setCoins(coins - 3); setHintUsed(true);
-    AsyncStorage.setItem('bb_coins', String(coins - 3)).catch(() => {});
+  const spendCoins = async (cost) => {
+    if (coins < cost) return false;
+    const nextCoins = coins - cost;
+    setCoins(nextCoins);
+    await AsyncStorage.setItem('bb_coins', String(nextCoins)).catch(() => {});
+    return true;
+  };
+
+  const buyClue = async () => {
+    if (answered || clueUsed || !(await spendCoins(5))) return;
+    setClueUsed(true);
+    const clues = { Math: 'Clue: Work through the numbers one step at a time.', Pattern: 'Clue: Look for the amount added or the rule that repeats.', Logic: 'Clue: Read every detail carefully and track what changes.', Riddle: 'Clue: Think beyond the most obvious meaning of the words.', Tricky: 'Clue: Pay close attention to exactly what the question asks.' };
+    setHintMessage(clues[question.type] || 'Clue: Take another look at the important details.');
+    setHintUsed(true);
+  };
+
+  const buyElimination = async () => {
+    if (answered || eliminateUsed || coins < 8) return;
+    const wrongIndex = question.a.findIndex((_, i) => i !== question.correct && i !== hiddenOption);
+    if (wrongIndex < 0 || !(await spendCoins(8))) return;
+    setEliminateUsed(true); setHiddenOption(wrongIndex); setHintUsed(true);
+    setHintMessage('One incorrect option has been removed.');
   };
 
   const Header = () => (
@@ -230,6 +265,7 @@ export default function App() {
       <View style={styles.questionMeta}><Text style={styles.typePill}>{question.type.toUpperCase()}</Text><Text style={styles.levelPill}>{level.toUpperCase()}</Text></View>
       <Text style={styles.questionTitle}>{question.q}</Text>
       <View style={{ gap: 12, marginTop: 24 }}>{question.a.map((option, i) => {
+        if (i === hiddenOption) return null;
         const isCorrect = answered && i === correctAnswer;
         const isWrong = answered && selected === i && i !== correctAnswer;
         return <Pressable key={option} disabled={answered} onPress={() => answer(i)} style={[styles.answerCard, isCorrect && styles.answerCorrect, isWrong && styles.answerWrong]}>
@@ -237,7 +273,11 @@ export default function App() {
           {isCorrect ? <Text style={styles.answerMark}>✓</Text> : isWrong ? <Text style={styles.answerMark}>×</Text> : null}
         </Pressable>;
       })}</View>
-      {answered ? <View style={styles.explainBox}><Text style={styles.explainTitle}>{selected === correctAnswer ? '✨ CORRECT!' : '💭 NOT QUITE!'}</Text><Text style={styles.explainText}>{question.explain}</Text></View> : <Pressable onPress={hint} disabled={hintUsed || coins < 3} style={[styles.hintBtn, (hintUsed || coins < 3) && { opacity: 0.45 }]}><Text style={styles.hintText}>💡  {hintUsed ? 'HINT USED' : 'USE A HINT  ·  3 COINS'}</Text></Pressable>}
+      {hintMessage ? <Text style={styles.hintMessage}>{hintMessage}</Text> : null}
+      {answered ? <View style={styles.explainBox}><Text style={styles.explainTitle}>{selected === correctAnswer ? '✨ CORRECT!' : '💭 NOT QUITE!'}</Text><Text style={styles.explainText}>{question.explain}</Text></View> : <View style={styles.hintRow}>
+        <Pressable onPress={buyClue} disabled={clueUsed || coins < 5} style={[styles.hintBtn, styles.hintHalf, (clueUsed || coins < 5) && { opacity: 0.45 }]}><Text style={styles.hintText}>{clueUsed ? 'CLUE USED' : '💡 CLUE · 5'}</Text></Pressable>
+        <Pressable onPress={buyElimination} disabled={eliminateUsed || coins < 8} style={[styles.hintBtn, styles.hintHalf, (eliminateUsed || coins < 8) && { opacity: 0.45 }]}><Text style={styles.hintText}>{eliminateUsed ? '50:50 USED' : '✂ REMOVE ONE · 8'}</Text></Pressable>
+      </View>}
       {answered && <Pressable style={styles.primaryBtn} onPress={nextQuestion}><Text style={styles.primaryText}>{index + 1 === deck.length ? 'SEE RESULTS  →' : 'NEXT QUESTION  →'}</Text></Pressable>}
     </View></SafeAreaView>;
   }
@@ -255,7 +295,8 @@ export default function App() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.bg },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 22, paddingTop: 28, paddingBottom: 22, minHeight: 92 },\n  brandLockup: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 22, paddingTop: 28, paddingBottom: 22, minHeight: 92 },
+  brandLockup: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   brandMark: { width: 44, height: 44, borderRadius: 15, backgroundColor: COLORS.purple, alignItems: 'center', justifyContent: 'center' },
   brandIcon: { fontSize: 24, color: '#fff' },
   brand: { color: COLORS.white, fontWeight: '900', fontSize: 19, letterSpacing: 1.5 },
@@ -290,6 +331,7 @@ const styles = StyleSheet.create({
   answerCard: { backgroundColor: COLORS.panel, borderWidth: 1, borderColor: '#2A355C', borderRadius: 15, minHeight: 58, paddingHorizontal: 15, flexDirection: 'row', alignItems: 'center', gap: 13 },
   answerCorrect: { borderColor: COLORS.green, backgroundColor: '#143A39' }, answerWrong: { borderColor: COLORS.red, backgroundColor: '#402536' },
   answerLetter: { color: COLORS.purple, fontWeight: '900', fontSize: 14, width: 20 }, answerText: { color: COLORS.white, fontSize: 14, fontWeight: '600', flex: 1 }, answerMark: { color: COLORS.white, fontSize: 20, fontWeight: '900' },
+  hintRow: { flexDirection: 'row', gap: 10, marginTop: 22 }, hintHalf: { flex: 1, marginTop: 0, paddingHorizontal: 6 }, hintMessage: { color: COLORS.orange, fontSize: 12, lineHeight: 18, marginTop: 12 },
   hintBtn: { borderWidth: 1, borderColor: COLORS.orange, borderRadius: 13, padding: 15, alignItems: 'center', marginTop: 22 }, hintText: { color: COLORS.orange, fontWeight: '900', fontSize: 11, letterSpacing: 1 },
   explainBox: { backgroundColor: COLORS.panel2, padding: 15, borderRadius: 14, marginTop: 18 }, explainTitle: { color: COLORS.cyan, fontSize: 11, fontWeight: '900', letterSpacing: 1 }, explainText: { color: COLORS.white, fontSize: 12, lineHeight: 18, marginTop: 6 },
   resultCard: { width: '100%', backgroundColor: COLORS.panel, borderRadius: 22, alignItems: 'center', padding: 28, marginVertical: 25 }, resultScore: { color: COLORS.cyan, fontSize: 56, fontWeight: '900', marginTop: 5 }, resultBest: { color: COLORS.muted, fontSize: 10, fontWeight: '900', letterSpacing: 1, marginTop: 5 },
