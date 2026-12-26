@@ -241,7 +241,7 @@ export default function App() {
         </View>
         <Text style={styles.sectionTitle}>HOW TO PLAY</Text>
         <View style={styles.infoCard}><Text style={styles.infoEmoji}>🧠</Text><View style={{ flex: 1 }}><Text style={styles.infoTitle}>Think it through</Text><Text style={styles.infoText}>Choose the right answer. Earn points and coins for every correct response.</Text></View></View>
-        <View style={styles.infoCard}><Text style={styles.infoEmoji}>💡</Text><View style={{ flex: 1 }}><Text style={styles.infoTitle}>Use a hint</Text><Text style={styles.infoText}>Spend 3 coins when you need a little nudge.</Text></View></View>
+        <View style={styles.infoCard}><Text style={styles.infoEmoji}>💡</Text><View style={{ flex: 1 }}><Text style={styles.infoTitle}>Use a hint</Text><Text style={styles.infoText}>Buy a clue for 5 coins or remove one wrong option for 8 coins.</Text></View></View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -276,7 +276,7 @@ export default function App() {
       {hintMessage ? <Text style={styles.hintMessage}>{hintMessage}</Text> : null}
       {answered ? <View style={styles.explainBox}><Text style={styles.explainTitle}>{selected === correctAnswer ? '✨ CORRECT!' : '💭 NOT QUITE!'}</Text><Text style={styles.explainText}>{question.explain}</Text></View> : <View style={styles.hintRow}>
         <Pressable onPress={buyClue} disabled={clueUsed || coins < 5} style={[styles.hintBtn, styles.hintHalf, (clueUsed || coins < 5) && { opacity: 0.45 }]}><Text style={styles.hintText}>{clueUsed ? 'CLUE USED' : '💡 CLUE · 5'}</Text></Pressable>
-        <Pressable onPress={buyElimination} disabled={eliminateUsed || coins < 8} style={[styles.hintBtn, styles.hintHalf, (eliminateUsed || coins < 8) && { opacity: 0.45 }]}><Text style={styles.hintText}>{eliminateUsed ? '50:50 USED' : '✂ REMOVE ONE · 8'}</Text></Pressable>
+        <Pressable onPress={buyElimination} disabled={eliminateUsed || coins < 8} style={[styles.hintBtn, styles.hintHalf, (eliminateUsed || coins < 8) && { opacity: 0.45 }]}><Text style={styles.hintText}>{eliminateUsed ? 'REMOVAL USED' : '✂ REMOVE ONE · 8'}</Text></Pressable>
       </View>}
       {answered && <Pressable style={styles.primaryBtn} onPress={nextQuestion}><Text style={styles.primaryText}>{index + 1 === deck.length ? 'SEE RESULTS  →' : 'NEXT QUESTION  →'}</Text></Pressable>}
     </View></SafeAreaView>;
