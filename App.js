@@ -68,7 +68,7 @@ function buildGeneratedQuestions() {
   };
 
   levels.forEach((level, levelIndex) => {
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < 240; i++) {
       const n = level.min + ((i * 7 + levelIndex * 11) % (level.max - level.min + 1));
       const m = level.min + ((i * 5 + levelIndex * 13 + 3) % (level.max - level.min + 1));
       const op = i % 4;
@@ -135,13 +135,46 @@ export default function App() {
   const [eliminateUsed, setEliminateUsed] = useState(false);
   const [hiddenOption, setHiddenOption] = useState(null);
   const [hintMessage, setHintMessage] = useState('');
+  const [dailyStreak, setDailyStreak] = useState(0);
+  const [dailyRewardText, setDailyRewardText] = useState('Your daily reward is loading...');
 
   useEffect(() => {
-    AsyncStorage.multiGet(['bb_best', 'bb_coins']).then(rows => {
-      const values = Object.fromEntries(rows);
-      setBest(Number(values.bb_best || 0));
-      setCoins(Number(values.bb_coins || 0));
-    }).catch(() => {});
+    const loadProgressAndDailyReward = async () => {
+      try {
+        const rows = await AsyncStorage.multiGet(['bb_best', 'bb_coins', 'bb_daily_last', 'bb_daily_streak']);
+        const values = Object.fromEntries(rows);
+        setBest(Number(values.bb_best || 0));
+        let currentCoins = Number(values.bb_coins || 0);
+        let currentStreak = Number(values.bb_daily_streak || 0);
+        const now = new Date();
+        const todayKey = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-');
+        const yesterday = new Date(now);
+        yesterday.setDate(yesterday.getDate() - 1);
+        const yesterdayKey = [yesterday.getFullYear(), String(yesterday.getMonth() + 1).padStart(2, '0'), String(yesterday.getDate()).padStart(2, '0')].join('-');
+        const lastClaim = values.bb_daily_last || '';
+        if (lastClaim === todayKey) {
+          setDailyStreak(currentStreak);
+          setDailyRewardText('Already collected today. Come back tomorrow!');
+        } else {
+          currentStreak = lastClaim === yesterdayKey ? Math.min(currentStreak + 1, 7) : 1;
+          const rewards = [5, 10, 15, 20, 25, 30, 50];
+          const reward = rewards[currentStreak - 1];
+          currentCoins += reward;
+          setCoins(currentCoins);
+          setDailyStreak(currentStreak);
+          setDailyRewardText('+' + reward + ' Brain Coins collected today!');
+          await AsyncStorage.multiSet([
+            ['bb_coins', String(currentCoins)],
+            ['bb_daily_last', todayKey],
+            ['bb_daily_streak', String(currentStreak)]
+          ]);
+        }
+        setCoins(currentCoins);
+      } catch (error) {
+        // Keep the game playable if local storage is temporarily unavailable.
+      }
+    };
+    loadProgressAndDailyReward();
   }, []);
 
   const deck = useMemo(() => {
@@ -245,6 +278,11 @@ export default function App() {
           <View style={styles.statCard}><Text style={styles.statIcon}>🔥</Text><Text style={styles.statValue}>{streak}</Text><Text style={styles.statLabel}>CURRENT STREAK</Text></View>
           <View style={styles.statCard}><Text style={styles.statIcon}>🪙</Text><Text style={styles.statValue}>{coins}</Text><Text style={styles.statLabel}>BRAIN COINS</Text></View>
         </View>
+        <View style={styles.dailyCard}>
+          <View style={styles.dailyTop}><Text style={styles.dailyTitle}>🎁 DAILY LOGIN REWARD</Text><Text style={styles.dailyDay}>DAY {dailyStreak || 1} / 7</Text></View>
+          <Text style={styles.dailyReward}>{dailyRewardText}</Text>
+          <Text style={styles.dailySub}>Keep your streak alive and earn up to 50 Brain Coins on day 7.</Text>
+        </View>
         <Text style={styles.sectionTitle}>HOW TO PLAY</Text>
         <View style={styles.infoCard}><Text style={styles.infoEmoji}>🧠</Text><View style={{ flex: 1 }}><Text style={styles.infoTitle}>Think it through</Text><Text style={styles.infoText}>Choose the right answer. Earn points and coins for every correct response.</Text></View></View>
         <View style={styles.infoCard}><Text style={styles.infoEmoji}>💡</Text><View style={{ flex: 1 }}><Text style={styles.infoTitle}>Use a hint</Text><Text style={styles.infoText}>Buy a clue for 5 coins or remove one wrong option for 8 coins.</Text></View></View>
@@ -310,6 +348,12 @@ const styles = StyleSheet.create({
   coinPill: { backgroundColor: COLORS.panel2, borderRadius: 20, paddingHorizontal: 13, paddingVertical: 8 },
   coinText: { color: COLORS.orange, fontWeight: '800' },
   homeContent: { paddingHorizontal: 20, paddingBottom: 30 },
+  dailyCard: { backgroundColor: '#20294B', borderRadius: 18, padding: 16, marginTop: 16, borderWidth: 1, borderColor: '#7653C9' },
+  dailyTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  dailyTitle: { color: COLORS.cyan, fontSize: 11, fontWeight: '900', letterSpacing: 1 },
+  dailyDay: { color: COLORS.orange, fontSize: 10, fontWeight: '900' },
+  dailyReward: { color: COLORS.white, fontSize: 17, fontWeight: '900', marginTop: 12 },
+  dailySub: { color: COLORS.muted, fontSize: 10, lineHeight: 15, marginTop: 6 },
   hero: { backgroundColor: COLORS.panel, borderRadius: 26, padding: 23, marginTop: 6, borderWidth: 1, borderColor: '#28345E' },
   eyebrow: { color: COLORS.cyan, fontSize: 10, fontWeight: '800', letterSpacing: 2 },
   heroTitle: { color: COLORS.white, fontSize: 35, lineHeight: 41, fontWeight: '900', marginTop: 17 },
