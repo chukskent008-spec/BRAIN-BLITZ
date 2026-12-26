@@ -5,14 +5,46 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 const QUESTIONS = [
   { id: 1, level: 'Easy', type: 'Riddle', q: 'What has keys but cannot open locks?', a: ['A piano', 'A map', 'A clock', 'A book'], correct: 0, explain: 'A piano has musical keys, not door keys.' },
   { id: 2, level: 'Easy', type: 'Logic', q: 'Which month has 28 days?', a: ['February only', 'All of them', 'June', 'December'], correct: 1, explain: 'Every month has at least 28 days.' },
-  { id: 3, level: 'Easy', type: 'Math', q: 'What is 12 × 3 − 6?', a: ['24', '30', '36', '18'], correct: 0, explain: '12 × 3 = 36, then 36 − 6 = 30. Wait — the correct answer is 30.', fix: 1 },
+  { id: 3, level: 'Easy', type: 'Math', q: 'What is 12 × 3 − 6?', a: ['24', '30', '36', '18'], correct: 1, explain: '12 × 3 = 36, then 36 − 6 = 30.' },
   { id: 4, level: 'Medium', type: 'Pattern', q: 'What comes next: 2, 4, 8, 16, ...?', a: ['20', '24', '32', '30'], correct: 2, explain: 'Each number doubles.' },
   { id: 5, level: 'Medium', type: 'Riddle', q: 'The more you take, the more you leave behind. What are they?', a: ['Coins', 'Footsteps', 'Photographs', 'Breaths'], correct: 1, explain: 'You leave footprints as you take steps.' },
   { id: 6, level: 'Medium', type: 'Logic', q: 'A farmer has 17 sheep. All but 9 run away. How many remain?', a: ['8', '9', '17', '0'], correct: 1, explain: '“All but 9” means 9 remain.' },
   { id: 7, level: 'Hard', type: 'Math', q: 'If 5 machines make 5 gadgets in 5 minutes, how long do 100 machines take to make 100 gadgets?', a: ['100 minutes', '20 minutes', '5 minutes', '1 minute'], correct: 2, explain: 'Each machine makes one gadget in 5 minutes.' },
   { id: 8, level: 'Hard', type: 'Tricky', q: 'You pass the person in second place in a race. What place are you in?', a: ['First', 'Second', 'Third', 'Last'], correct: 1, explain: 'You take the second-place position.' },
   { id: 9, level: 'Expert', type: 'Logic', q: 'Two fathers and two sons catch 3 fish. Each gets one fish. How is this possible?', a: ['One fish was shared', 'There are 3 people: grandfather, father, son', 'One person gets two', 'It is impossible'], correct: 1, explain: 'The grandfather, his son, and his grandson are three people.' },
-  { id: 10, level: 'Expert', type: 'Riddle', q: 'I speak without a mouth and hear without ears. I have no body, but come alive with wind. What am I?', a: ['An echo', 'A cloud', 'A shadow', 'A whistle'], correct: 0, explain: 'An echo seems to speak, but has no physical body.' }
+  { id: 10, level: 'Expert', type: 'Riddle', q: 'I speak without a mouth and hear without ears. I have no body, but come alive with wind. What am I?', a: ['An echo', 'A cloud', 'A shadow', 'A whistle'], correct: 0, explain: 'An echo seems to speak, but has no physical body.' },
+
+  { id: 11, level: 'Easy', type: 'Riddle', q: 'What gets wetter the more it dries?', a: ['A towel', 'A sponge', 'A cloud', 'A river'], correct: 0, explain: 'A towel absorbs water while drying something.' },
+  { id: 12, level: 'Easy', type: 'Logic', q: 'How many sides does a triangle have?', a: ['2', '3', '4', '5'], correct: 1, explain: 'A triangle has three sides.' },
+  { id: 13, level: 'Easy', type: 'Math', q: 'What is 15 + 27?', a: ['32', '40', '42', '45'], correct: 2, explain: '15 + 27 = 42.' },
+  { id: 14, level: 'Easy', type: 'Riddle', q: 'What has a face and two hands but no arms or legs?', a: ['A doll', 'A clock', 'A robot', 'A statue'], correct: 1, explain: 'A clock has a face and hands.' },
+  { id: 15, level: 'Easy', type: 'Pattern', q: 'What comes next: 5, 10, 15, 20, ...?', a: ['22', '24', '25', '30'], correct: 2, explain: 'The sequence increases by 5 each time.' },
+  { id: 16, level: 'Easy', type: 'Logic', q: 'Which is heavier: 1 kilogram of iron or 1 kilogram of cotton?', a: ['Iron', 'Cotton', 'They weigh the same', 'Cannot tell'], correct: 2, explain: 'Both weigh exactly one kilogram.' },
+  { id: 17, level: 'Easy', type: 'Math', q: 'What is half of 90?', a: ['40', '45', '50', '55'], correct: 1, explain: '90 divided by 2 is 45.' },
+  { id: 18, level: 'Medium', type: 'Pattern', q: 'What comes next: 1, 4, 9, 16, ...?', a: ['20', '24', '25', '36'], correct: 2, explain: 'These are square numbers: 1², 2², 3², 4², then 5².' },
+  { id: 19, level: 'Medium', type: 'Math', q: 'A shirt costs ₦4,000 after a ₦1,000 discount. What was its original price?', a: ['₦3,000', '₦4,500', '₦5,000', '₦6,000'], correct: 2, explain: 'Add the ₦1,000 discount to ₦4,000.' },
+  { id: 20, level: 'Medium', type: 'Logic', q: 'If yesterday was Monday, what day is tomorrow?', a: ['Tuesday', 'Wednesday', 'Thursday', 'Sunday'], correct: 1, explain: 'If yesterday was Monday, today is Tuesday and tomorrow is Wednesday.' },
+  { id: 21, level: 'Medium', type: 'Riddle', q: 'What has many teeth but cannot bite?', a: ['A shark', 'A comb', 'A crocodile', 'A zipper'], correct: 1, explain: 'A comb has teeth used to arrange hair.' },
+  { id: 22, level: 'Medium', type: 'Math', q: 'A dozen eggs costs ₦2,400. How much do 3 eggs cost at the same rate?', a: ['₦400', '₦500', '₦600', '₦800'], correct: 2, explain: '₦2,400 divided by 12 is ₦200 each; 3 cost ₦600.' },
+  { id: 23, level: 'Medium', type: 'Tricky', q: 'A plane crashes on the border of two countries. Where do they bury the survivors?', a: ['In country A', 'In country B', 'At the border', 'They do not bury survivors'], correct: 3, explain: 'Survivors are alive; they are not buried.' },
+  { id: 24, level: 'Medium', type: 'Pattern', q: 'Find the missing number: 3, 6, 12, 24, __.', a: ['30', '36', '42', '48'], correct: 3, explain: 'Each number is multiplied by 2.' },
+  { id: 25, level: 'Hard', type: 'Logic', q: 'A clock shows 3:15. What is the smaller angle between its hands?', a: ['0°', '7.5°', '15°', '30°'], correct: 1, explain: 'At 3:15 the minute hand is at 90° and the hour hand at 97.5°, so the gap is 7.5°.' },
+  { id: 26, level: 'Hard', type: 'Math', q: 'If 3 notebooks cost ₦900, how much do 7 notebooks cost at the same price?', a: ['₦1,800', '₦2,000', '₦2,100', '₦2,400'], correct: 2, explain: 'One notebook costs ₦300, so 7 cost ₦2,100.' },
+  { id: 27, level: 'Hard', type: 'Pattern', q: 'What comes next: 2, 6, 12, 20, 30, ...?', a: ['36', '40', '42', '44'], correct: 2, explain: 'The differences are 4, 6, 8, 10, then 12.' },
+  { id: 28, level: 'Hard', type: 'Logic', q: 'You have it 3 switches outside a closed room and one bulb inside. You may enter the room once. How can you identify the switch?', a: ['Turn all on', 'Use heat: leave one on, turn it off, turn another on', 'Guess', 'Impossible'], correct: 1, explain: 'The lit bulb belongs to the on switch; a warm unlit bulb belongs to the switch turned off; the cold bulb belongs to the untouched switch.' },
+  { id: 29, level: 'Hard', type: 'Math', q: 'What is 25% of 360?', a: ['45', '60', '90', '120'], correct: 2, explain: '25% is one quarter; 360 divided by 4 is 90.' },
+  { id: 30, level: 'Hard', type: 'Tricky', q: 'A man has 4 daughters. Each daughter has one brother. How many children does he have?', a: ['4', '5', '8', '9'], correct: 1, explain: 'All four daughters share the same one brother: 5 children total.' },
+  { id: 31, level: 'Hard', type: 'Logic', q: 'You are in a dark room with a candle, a lamp and a fireplace. You have one match. What do you light first?', a: ['The candle', 'The lamp', 'The fireplace', 'The match'], correct: 3, explain: 'You must light the match first.' },
+  { id: 32, level: 'Hard', type: 'Pattern', q: 'Which number does not belong: 4, 9, 16, 20, 25?', a: ['4', '9', '20', '25'], correct: 2, explain: 'The others are perfect squares; 20 is not.' },
+  { id: 33, level: 'Expert', type: 'Logic', q: 'A drawer contains 10 black socks and 10 white socks. In complete darkness, how many socks must you take to guarantee a matching pair?', a: ['2', '3', '10', '11'], correct: 1, explain: 'With two colours, three socks guarantee at least two of one colour.' },
+  { id: 34, level: 'Expert', type: 'Math', q: 'A number is doubled, then 10 is added. The result is 34. What was the number?', a: ['10', '12', '14', '16'], correct: 1, explain: '34 − 10 = 24, and 24 ÷ 2 = 12.' },
+  { id: 35, level: 'Expert', type: 'Logic', q: 'You have two ropes. Each takes exactly one hour to burn, but they burn unevenly. How can you measure 45 minutes?', a: ['Light one end of each', 'Light both ends of rope one and one end of rope two; when rope one finishes, light the other end of rope two', 'Cut both in half', 'Not possible'], correct: 1, explain: 'Rope one finishes in 30 minutes. Rope two then has 30 minutes of burn-time left; lighting its other end makes it finish in 15 more minutes.' },
+  { id: 36, level: 'Expert', type: 'Pattern', q: 'What comes next: 1, 1, 2, 3, 5, 8, ...?', a: ['11', '12', '13', '15'], correct: 2, explain: 'Each term is the sum of the two before it: 5 + 8 = 13.' },
+  { id: 37, level: 'Expert', type: 'Math', q: 'If  x + 1/x = 3, what is x² + 1/x²?', a: ['5', '7', '9', '11'], correct: 1, explain: 'Squaring gives x² + 2 + 1/x² = 9, so the answer is 7.' },
+  { id: 38, level: 'Expert', type: 'Logic', q: 'There are 6 glasses in a row: the first 3 are full and the next 3 are empty. Move only one glass to make them alternate full, empty, full, empty, full, empty.', a: ['Move glass 1', 'Pour glass 2 into glass 5', 'Swap glasses 3 and 4', 'Move glass 6'], correct: 1, explain: 'Pick up the second full glass and pour its contents into the fifth empty glass, then put it back.' },
+  { id: 39, level: 'Expert', type: 'Tricky', q: 'A woman has two coins that add up to ₦30. One of them is not a ₦10 coin. What are the coins?', a: ['₦10 and ₦20', '₦5 and ₦25', '₦15 and ₦15', 'Two ₦10 coins'], correct: 0, explain: 'One coin is not ₦10; the other one is. The pair is ₦10 and ₦20.' },
+  { id: 40, level: 'Expert', type: 'Math', q: 'A tank is half full. After adding 20 litres, it is three-quarters full. What is the tank capacity?', a: ['40 litres', '60 litres', '80 litres', '100 litres'], correct: 2, explain: 'The added 20 litres represents one-quarter of the tank, so capacity is 80 litres.' }
+
 ];
 
 const LEVELS = ['Easy', 'Medium', 'Hard', 'Expert'];
@@ -50,7 +82,7 @@ export default function App() {
   const answer = async (choice) => {
     if (answered || !question) return;
     setSelected(choice); setAnswered(true);
-    const correctAnswer = question.fix ?? question.correct;
+    const correctAnswer = question.correct;
     if (choice === correctAnswer) {
       const nextScore = score + (hintUsed ? 5 : 10);
       const nextCoins = coins + (hintUsed ? 1 : 2);
