@@ -145,7 +145,13 @@ export default function App() {
   }, []);
 
   const deck = useMemo(() => {
-    const items = ALL_QUESTIONS.filter(q => q.level === level);\n    for (let i = items.length - 1; i > 0; i--) {\n      const j = Math.floor(Math.random() * (i + 1));\n      [items[i], items[j]] = [items[j], items[i]];\n    }\n    return items;\n  }, [level, roundSeed]);
+    const items = ALL_QUESTIONS.filter(q => q.level === level);
+    for (let i = items.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [items[i], items[j]] = [items[j], items[i]];
+    }
+    return items;
+  }, [level, roundSeed]);
   const question = deck[index];
 
   const startGame = (chosenLevel) => {
