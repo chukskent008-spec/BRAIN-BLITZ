@@ -47,6 +47,73 @@ const QUESTIONS = [
 
 ];
 
+function buildGeneratedQuestions() {
+  const generated = [];
+  let id = 41;
+  const levels = [
+    { name: 'Easy', min: 2, max: 20 },
+    { name: 'Medium', min: 12, max: 60 },
+    { name: 'Hard', min: 25, max: 140 },
+    { name: 'Expert', min: 50, max: 300 }
+  ];
+
+  const makeOptions = (answer, seed) => {
+    const candidates = [answer, answer + (seed % 7 + 2), Math.max(0, answer - (seed % 5 + 1)), answer + (seed % 11 + 9)];
+    const unique = [...new Set(candidates)];
+    while (unique.length < 4) unique.push(answer + unique.length * 13 + seed);
+    const shift = seed % 4;
+    const options = unique.slice(0, 4);
+    for (let i = 0; i < shift; i++) options.push(options.shift());
+    return { options: options.map(String), correct: options.indexOf(answer) };
+  };
+
+  levels.forEach((level, levelIndex) => {
+    for (let i = 0; i < 60; i++) {
+      const n = level.min + ((i * 7 + levelIndex * 11) % (level.max - level.min + 1));
+      const m = level.min + ((i * 5 + levelIndex * 13 + 3) % (level.max - level.min + 1));
+      const op = i % 4;
+      let answer, question, explain, type = 'Math';
+      if (op === 0) {
+        answer = n + m; question = 'What is ' + n + ' + ' + m + '?'; explain = n + ' + ' + m + ' = ' + answer + '.';
+      } else if (op === 1) {
+        const larger = Math.max(n, m), smaller = Math.min(n, m);
+        answer = larger - smaller; question = 'Calculate ' + larger + ' − ' + smaller + '.'; explain = larger + ' − ' + smaller + ' = ' + answer + '.';
+      } else if (op === 2) {
+        const a = 2 + (i % 9), b = 2 + ((i * 3) % 9);
+        answer = a * b; question = 'A puzzle has ' + a + ' rows with ' + b + ' pieces in each row. How many pieces are there?'; explain = a + ' × ' + b + ' = ' + answer + '.';
+      } else {
+        const divisor = 2 + (i % 8); answer = divisor * (2 + (i % 12));
+        question = answer + ' items are shared equally among ' + divisor + ' people. How many does each person get?';
+        answer = answer / divisor; explain = 'Divide ' + (answer * divisor) + ' by ' + divisor + ' to get ' + answer + '.';
+      }
+      let built = makeOptions(answer, id);
+      generated.push({ id: id++, level: level.name, type, q: question, a: built.options, correct: built.correct, explain });
+
+      const step = 2 + (i % (levelIndex + 4));
+      const start = 1 + ((i * 3 + levelIndex * 5) % 25);
+      const seq = [start, start + step, start + step * 2, start + step * 3];
+      answer = start + step * 4;
+      built = makeOptions(answer, id);
+      generated.push({ id: id++, level: level.name, type: 'Pattern', q: 'Find the next number: ' + seq.join(', ') + ', __.', a: built.options, correct: built.correct, explain: 'The sequence increases by ' + step + ' each time, so the next number is ' + answer + '.' });
+
+      const total = 10 + ((i * 9 + levelIndex * 7) % 80);
+      const removed = 1 + ((i * 3 + 2) % Math.max(2, Math.floor(total / 2)));
+      const added = 1 + ((i * 5 + levelIndex) % 20);
+      answer = total - removed + added;
+      built = makeOptions(answer, id);
+      generated.push({ id: id++, level: level.name, type: 'Logic', q: 'A game starts with ' + total + ' tokens. ' + removed + ' are used, then ' + added + ' more are earned. How many tokens are there now?', a: built.options, correct: built.correct, explain: total + ' − ' + removed + ' + ' + added + ' = ' + answer + '.' });
+
+      const red = 2 + ((i * 5 + levelIndex * 3) % 18);
+      const blue = 2 + ((i * 7 + levelIndex * 4) % 18);
+      const taken = 1 + (i % Math.min(red, blue));
+      answer = red + blue - taken;
+      built = makeOptions(answer, id);
+      generated.push({ id: id++, level: level.name, type: 'Tricky', q: 'A bag has ' + red + ' red counters and ' + blue + ' blue counters. You take out ' + taken + ' counters. How many remain?', a: built.options, correct: built.correct, explain: 'There were ' + (red + blue) + ' counters. After taking ' + taken + ' away, ' + answer + ' remain.' });
+    }
+  });
+  return generated;
+}
+
 const LEVELS = ['Easy', 'Medium', 'Hard', 'Expert'];
 const COLORS = { bg: '#0B1024', panel: '#151C38', panel2: '#20294B', purple: '#8B5CF6', cyan: '#35D5E8', orange: '#FFAA4C', white: '#F7F8FF', muted: '#9AA6C8', green: '#48D597', red: '#FF6B7A' };
 
@@ -60,7 +127,7 @@ export default function App() {
   const [streak, setStreak] = useState(0);
   const [best, setBest] = useState(0);
   const [answered, setAnswered] = useState(false);
-  const [hintUsed, setHintUsed] = useState(false);
+  const [hintUsed, setHintUsed] = useState(false);\n  const [roundSeed, setRoundSeed] = useState(0);
 
   useEffect(() => {
     AsyncStorage.multiGet(['bb_best', 'bb_coins']).then(rows => {
@@ -70,7 +137,7 @@ export default function App() {
     }).catch(() => {});
   }, []);
 
-  const deck = useMemo(() => QUESTIONS.filter(q => q.level === level), [level]);
+  const deck = useMemo(() => {\n    const items = QUESTIONS.filter(q => q.level === level);\n    for (let i = items.length - 1; i > 0; i--) {\n      const j = Math.floor(Math.random() * (i + 1));\n      [items[i], items[j]] = [items[j], items[i]];\n    }\n    return items;\n  }, [level, roundSeed]);
   const question = deck[index];
 
   const startGame = (chosenLevel) => {
@@ -114,8 +181,10 @@ export default function App() {
 
   const Header = () => (
     <View style={styles.header}>
-      <View style={styles.brandMark}><Text style={styles.brandIcon}>⚡</Text></View>
-      <View style={{ flex: 1 }}><Text style={styles.brand}>BRAIN <Text style={{ color: COLORS.cyan }}>BLITZ</Text></Text><Text style={styles.tagline}>THINK FAST. PLAY SMART.</Text></View>
+      <View style={styles.brandLockup}>
+        <View style={styles.brandMark}><Text style={styles.brandIcon}>⚡</Text></View>
+        <View><Text style={styles.brand}>BRAIN <Text style={{ color: COLORS.cyan }}>BLITZ</Text></Text><Text style={styles.tagline}>THINK FAST. PLAY SMART.</Text></View>
+      </View>
       <View style={styles.coinPill}><Text style={styles.coinText}>◆ {coins}</Text></View>
     </View>
   );
@@ -154,7 +223,7 @@ export default function App() {
   );
 
   if (screen === 'game' && question) {
-    const correctAnswer = question.fix ?? question.correct;
+    const correctAnswer = question.correct;
     return <SafeAreaView style={styles.safe}><Header /><View style={styles.screenPad}>
       <View style={styles.gameTop}><Pressable onPress={() => setScreen('levels')}><Text style={styles.back}>✕ EXIT</Text></Pressable><Text style={styles.progress}>QUESTION {index + 1} / {deck.length}</Text></View>
       <View style={styles.progressTrack}><View style={[styles.progressFill, { width: ((index + 1) / deck.length * 100) + '%' }]} /></View>
@@ -186,7 +255,7 @@ export default function App() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: COLORS.bg },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 22, paddingTop: 12, paddingBottom: 16, gap: 12 },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 22, paddingTop: 28, paddingBottom: 22, minHeight: 92 },\n  brandLockup: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   brandMark: { width: 44, height: 44, borderRadius: 15, backgroundColor: COLORS.purple, alignItems: 'center', justifyContent: 'center' },
   brandIcon: { fontSize: 24, color: '#fff' },
   brand: { color: COLORS.white, fontWeight: '900', fontSize: 19, letterSpacing: 1.5 },
